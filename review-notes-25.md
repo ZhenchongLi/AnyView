@@ -2,16 +2,11 @@
 
 ## Verdict
 
-approve. The diff fixes the actual contract instead of waving at it: build the
-Mermaid nodes after the Markdown preview exists, feed Mermaid decoded text, and
-then explicitly run Mermaid. I do not see a correctness blocker in the
-`origin/main..HEAD` diff.
+approve
 
 ## Real issues
 
-None. I checked the obvious failure paths: Mermaid startup ordering, escaped
-sequence arrows, ordinary fenced-code highlighting, dark-mode colors, and
-relative Markdown asset resolution.
+None.
 
 ## Questions
 
