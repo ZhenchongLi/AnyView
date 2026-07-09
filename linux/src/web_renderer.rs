@@ -2272,6 +2272,7 @@ li {{ margin: 0.25em 0; }}
 }}
 @media (prefers-color-scheme: dark) {{
   body {{ background: #1a1a1a; color: #d4d4d4; }}
+  #markdown-preview {{ background: #1a1a1a; color: #d4d4d4; }}
   h1, h2 {{ border-bottom-color: #333; }}
   code {{ background: #2d2d2d; }}
   pre {{ background: #1e1e1e; }}
