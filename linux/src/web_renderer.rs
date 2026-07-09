@@ -2240,6 +2240,14 @@ pre code {{
   font-size: 0.88em;
   border-radius: 0;
 }}
+.hljs {{ display: block; overflow-x: auto; padding: 0; color: #333; background: transparent; }}
+.hljs-comment, .hljs-quote {{ color: #998; font-style: italic; }}
+.hljs-keyword, .hljs-selector-tag, .hljs-subst {{ color: #333; font-weight: bold; }}
+.hljs-number, .hljs-literal, .hljs-variable, .hljs-template-variable, .hljs-tag .hljs-attr {{ color: #008080; }}
+.hljs-string, .hljs-doctag {{ color: #d14; }}
+.hljs-title, .hljs-section, .hljs-selector-id {{ color: #900; font-weight: bold; }}
+.hljs-built_in, .hljs-builtin-name {{ color: #0086b3; }}
+.hljs-meta {{ color: #999; font-weight: bold; }}
 blockquote {{
   margin: 1em 0;
   padding: 0 1em;
@@ -2273,6 +2281,12 @@ li {{ margin: 0.25em 0; }}
   hr {{ border-top-color: #333; }}
   a {{ color: #60a5fa; }}
   .file-header {{ border-bottom-color: #333; color: #888; }}
+  .hljs {{ color: #abb2bf; background: transparent; }}
+  .hljs-comment, .hljs-quote {{ color: #5c6370; font-style: italic; }}
+  .hljs-keyword, .hljs-formula {{ color: #c678dd; }}
+  .hljs-string, .hljs-regexp, .hljs-addition, .hljs-attribute {{ color: #98c379; }}
+  .hljs-built_in {{ color: #e6c07b; }}
+  .hljs-number, .hljs-type, .hljs-selector-class, .hljs-selector-pseudo {{ color: #d19a66; }}
 }}
 </style>
 <script>{hljs}</script>
