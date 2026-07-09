@@ -2261,7 +2261,8 @@ li {{ margin: 0.25em 0; }}
   try {{
     if (window.mermaid) {{
       var isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      mermaid.initialize({{ startOnLoad: true, theme: isDark ? 'dark' : 'default' }});
+      mermaid.initialize({{ startOnLoad: false, theme: isDark ? 'dark' : 'default' }});
+      mermaid.run({{ querySelector: '.mermaid' }});
     }}
   }} catch (e) {{}}
 }})();
