@@ -2040,6 +2040,12 @@ thead th {{ font-weight: 600; position: sticky; top: 0; z-index: 1; }}
             }
         };
 
+        let wrapped = Self::markdown_document_html(&raw);
+        let base_uri = Self::file_uri(path);
+        self.webview.load_html(&wrapped, Some(&base_uri));
+    }
+
+    fn markdown_preview_html(raw: &str) -> String {
         let mut opts = Options::empty();
         opts.insert(Options::ENABLE_TABLES);
         opts.insert(Options::ENABLE_FOOTNOTES);
@@ -2051,9 +2057,13 @@ thead th {{ font-weight: 600; position: sticky; top: 0; z-index: 1; }}
         let parser = Parser::new_ext(&raw, opts);
         let mut rendered = String::new();
         cmark_html::push_html(&mut rendered, parser);
+        rendered
+    }
 
+    fn markdown_body_html(raw: &str) -> String {
+        let rendered = Self::markdown_preview_html(raw);
         let source = html_escape::encode_text(&raw).to_string();
-        let body = format!(
+        format!(
             r#"<style>
 .toggle-btn {{
   position: fixed;
@@ -2097,11 +2107,12 @@ function toggleMarkdownSource() {{
 </script>"#,
             rendered = rendered,
             source = source
-        );
+        )
+    }
 
-        let wrapped = Self::wrap_document(&body);
-        let base_uri = Self::file_uri(path);
-        self.webview.load_html(&wrapped, Some(&base_uri));
+    fn markdown_document_html(raw: &str) -> String {
+        let body = Self::markdown_body_html(raw);
+        Self::wrap_document(&body)
     }
 
     fn load_code_file(&self, path: &Path) {
