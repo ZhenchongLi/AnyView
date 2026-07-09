@@ -2686,4 +2686,16 @@ sequenceDiagram
             "Markdown source preview should not render inline Markdown inside the raw source view"
         );
     }
+
+    #[cfg_attr(test, test)]
+    #[allow(dead_code)]
+    fn test_markdown_base_uri_uses_parent_directory() {
+        let path = Path::new("/tmp/anyview-markdown/assets/readme.md");
+
+        assert_eq!(
+            WebRenderer::markdown_base_uri(path),
+            "file:///tmp/anyview-markdown/assets/",
+            "Markdown relative assets should resolve from the Markdown file directory"
+        );
+    }
 }
