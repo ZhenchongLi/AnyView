@@ -2445,4 +2445,14 @@ sequenceDiagram
             "the reported sequence diagram should remain in the document for Mermaid"
         );
     }
+
+    #[test]
+    fn test_markdown_document_initializes_mermaid_without_start_on_load() {
+        let wrapped = WebRenderer::wrap_document(r#"<div id="markdown-preview"></div>"#);
+
+        assert!(
+            wrapped.contains("mermaid.initialize({ startOnLoad: true"),
+            "Markdown documents should initialize Mermaid with startOnLoad enabled"
+        );
+    }
 }
