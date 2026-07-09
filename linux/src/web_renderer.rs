@@ -1,5 +1,6 @@
 use gtk::prelude::*;
 use std::cell::RefCell;
+use std::collections::HashSet;
 use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -8,7 +9,9 @@ use std::time::Duration;
 use tempfile::TempDir;
 use webkit::prelude::*;
 
-use pulldown_cmark::{html as cmark_html, Options, Parser};
+use pulldown_cmark::{
+    html as cmark_html, CodeBlockKind, CowStr, Event, Options, Parser, Tag, TagEnd,
+};
 
 use crate::pdf_renderer::PdfRenderer;
 use crate::renderer::{FidelityCompletion, FidelityError, FindCompletion, Renderer};
@@ -199,6 +202,10 @@ impl WebRenderer {
 
     pub fn new() -> Self {
         let webview = webkit::WebView::new();
+        if let Some(settings) = webkit::prelude::WebViewExt::settings(&webview) {
+            settings.set_enable_javascript(true);
+            settings.set_enable_javascript_markup(true);
+        }
         let fidelity_pdf = PdfRenderer::new();
         let pdf_widget = fidelity_pdf.widget();
 
@@ -2069,17 +2076,161 @@ thead th {{ font-weight: 600; position: sticky; top: 0; z-index: 1; }}
     }
 
     fn markdown_preview_html(raw: &str) -> String {
-        let parser = Parser::new_ext(&raw, Self::markdown_options());
+        let mut in_mermaid_code_block = false;
+        let parser = Parser::new_ext(&raw, Self::markdown_options()).map(|event| match event {
+            Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(language))) => {
+                in_mermaid_code_block = language
+                    .split_whitespace()
+                    .next()
+                    .is_some_and(|lang| lang.eq_ignore_ascii_case("mermaid"));
+                Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(language)))
+            }
+            Event::End(TagEnd::CodeBlock) => {
+                in_mermaid_code_block = false;
+                Event::End(TagEnd::CodeBlock)
+            }
+            Event::Text(text) if in_mermaid_code_block => {
+                Event::Text(CowStr::from(Self::normalize_mermaid_source(&text)))
+            }
+            event => event,
+        });
         let mut rendered = String::new();
         cmark_html::push_html(&mut rendered, parser);
         rendered
     }
 
+    fn normalize_mermaid_source(source: &str) -> String {
+        if !source.trim_start().starts_with("sequenceDiagram") {
+            return source.to_string();
+        }
+
+        let aliases = Self::sequence_reserved_actor_aliases(source);
+        if aliases.is_empty() {
+            return source.to_string();
+        }
+
+        aliases
+            .iter()
+            .fold(source.to_string(), |normalized, (from, to)| {
+                Self::replace_mermaid_identifier(&normalized, from, to)
+            })
+    }
+
+    fn sequence_reserved_actor_aliases(source: &str) -> Vec<(String, String)> {
+        let mut used_ids = HashSet::new();
+        for line in source.lines() {
+            if let Some(actor_id) = Self::sequence_participant_id(line) {
+                used_ids.insert(actor_id.to_string());
+            }
+        }
+
+        let mut aliases = Vec::new();
+        for line in source.lines() {
+            let Some(actor_id) = Self::sequence_participant_id(line) else {
+                continue;
+            };
+            if !Self::is_reserved_sequence_actor_id(actor_id)
+                || aliases.iter().any(|(from, _)| from == actor_id)
+            {
+                continue;
+            }
+
+            let base = format!("AV_{}", actor_id);
+            let mut candidate = base.clone();
+            let mut index = 2;
+            while used_ids.contains(&candidate) {
+                candidate = format!("{base}_{index}");
+                index += 1;
+            }
+            used_ids.insert(candidate.clone());
+            aliases.push((actor_id.to_string(), candidate));
+        }
+
+        aliases
+    }
+
+    fn sequence_participant_id(line: &str) -> Option<&str> {
+        let trimmed = line.trim_start();
+        for keyword in ["participant", "actor"] {
+            let Some(rest) = trimmed.strip_prefix(keyword) else {
+                continue;
+            };
+            if !rest.starts_with(char::is_whitespace) {
+                continue;
+            }
+
+            let rest = rest.trim_start();
+            if rest.starts_with('"') {
+                return None;
+            }
+            return rest
+                .split_whitespace()
+                .next()
+                .filter(|actor_id| !actor_id.is_empty());
+        }
+
+        None
+    }
+
+    fn is_reserved_sequence_actor_id(actor_id: &str) -> bool {
+        matches!(
+            actor_id.to_ascii_lowercase().as_str(),
+            "alt"
+                | "and"
+                | "autonumber"
+                | "break"
+                | "critical"
+                | "create"
+                | "destroy"
+                | "else"
+                | "end"
+                | "loop"
+                | "note"
+                | "opt"
+                | "option"
+                | "par"
+                | "participant"
+                | "rect"
+        )
+    }
+
+    fn replace_mermaid_identifier(input: &str, from: &str, to: &str) -> String {
+        let mut output = String::with_capacity(input.len());
+        let mut cursor = 0;
+        while let Some(relative_start) = input[cursor..].find(from) {
+            let start = cursor + relative_start;
+            let end = start + from.len();
+            output.push_str(&input[cursor..start]);
+
+            let before = start
+                .checked_sub(1)
+                .and_then(|index| input.as_bytes().get(index))
+                .copied();
+            let after = input.as_bytes().get(end).copied();
+            if before.is_none_or(|byte| !Self::is_mermaid_identifier_byte(byte))
+                && after.is_none_or(|byte| !Self::is_mermaid_identifier_byte(byte))
+            {
+                output.push_str(to);
+            } else {
+                output.push_str(from);
+            }
+            cursor = end;
+        }
+        output.push_str(&input[cursor..]);
+        output
+    }
+
+    fn is_mermaid_identifier_byte(byte: u8) -> bool {
+        byte.is_ascii_alphanumeric() || byte == b'_'
+    }
+
+    #[allow(dead_code)]
     fn markdown_preview_contains_inline_code(rendered: &str, code: &str) -> bool {
         let escaped = html_escape::encode_text(code);
         rendered.contains(&format!("<code>{escaped}</code>"))
     }
 
+    #[allow(dead_code)]
     fn markdown_preview_contains_fenced_code(rendered: &str, language: &str, code: &str) -> bool {
         let escaped_language = html_escape::encode_double_quoted_attribute(language);
         let start = format!(r#"<pre><code class="language-{escaped_language}">"#);
@@ -2099,11 +2250,12 @@ thead th {{ font-weight: 600; position: sticky; top: 0; z-index: 1; }}
         let source = html_escape::encode_text(&raw).to_string();
         format!(
             r#"<style>
-.toggle-btn {{
+.markdown-source-switch > summary {{
   position: fixed;
   top: 12px;
   right: 16px;
   z-index: 9999;
+  list-style: none;
   padding: 5px 10px;
   border: 1px solid rgba(0,0,0,.14);
   border-radius: 6px;
@@ -2111,36 +2263,30 @@ thead th {{ font-weight: 600; position: sticky; top: 0; z-index: 1; }}
   color: #333;
   font: 12px system-ui, sans-serif;
   cursor: pointer;
+  user-select: none;
 }}
-#markdown-source {{ display: none; margin: 0; padding: 0; white-space: pre-wrap; word-wrap: break-word;
+.markdown-source-switch > summary::-webkit-details-marker {{ display: none; }}
+.markdown-source-switch .preview-label {{ display: none; }}
+.markdown-source-switch[open] .source-label {{ display: none; }}
+.markdown-source-switch[open] .preview-label {{ display: inline; }}
+.markdown-source-switch[open] ~ #markdown-preview {{ display: none; }}
+#markdown-source {{
+  margin: 0;
+  padding: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  word-wrap: break-word;
   font-family: "JetBrains Mono", "Fira Code", Menlo, monospace; font-size: 13px; line-height: 1.5;
 }}
 @media (prefers-color-scheme: dark) {{
-  .toggle-btn {{ background: rgba(40,40,40,.92); color: #ddd; border-color: rgba(255,255,255,.16); }}
+  .markdown-source-switch > summary {{ background: rgba(40,40,40,.92); color: #ddd; border-color: rgba(255,255,255,.16); }}
 }}
 </style>
-<button class="toggle-btn" onclick="toggleMarkdownSource()">Source</button>
-<div id="markdown-preview">{rendered}</div>
-<pre id="markdown-source">{source}</pre>
-<script>
-let __markdownShowing = 'preview';
-function toggleMarkdownSource() {{
-  const preview = document.getElementById('markdown-preview');
-  const source = document.getElementById('markdown-source');
-  const button = document.querySelector('.toggle-btn');
-  if (__markdownShowing === 'preview') {{
-    preview.style.display = 'none';
-    source.style.display = 'block';
-    button.textContent = 'Preview';
-    __markdownShowing = 'source';
-  }} else {{
-    source.style.display = 'none';
-    preview.style.display = 'block';
-    button.textContent = 'Source';
-    __markdownShowing = 'preview';
-  }}
-}}
-</script>"#,
+<details class="markdown-source-switch">
+  <summary><span class="source-label">Source</span><span class="preview-label">Preview</span></summary>
+  <pre id="markdown-source">{source}</pre>
+</details>
+<div id="markdown-preview">{rendered}</div>"#,
             rendered = rendered,
             source = source
         )
@@ -2584,6 +2730,30 @@ sequenceDiagram
     }
 
     #[test]
+    fn test_markdown_mermaid_sequence_reserved_participant_alias_is_sanitized() {
+        let rendered = WebRenderer::markdown_preview_html(
+            "```mermaid\nsequenceDiagram\n    participant Loop as AgentLoop\n    participant Tool as wps_jsa_exec\n    Tool->>Loop: tctx.ExecJSA(ctx, JSARequest)\n    Loop-->>Tool: JSAResult\n```\n",
+        );
+
+        assert!(
+            rendered.contains("participant AV_Loop as AgentLoop"),
+            "reserved sequence participant IDs should be rewritten while preserving labels: {rendered}"
+        );
+        assert!(
+            rendered.contains("Tool-&gt;&gt;AV_Loop: tctx.ExecJSA(ctx, JSARequest)"),
+            "messages targeting the reserved participant should use the rewritten ID: {rendered}"
+        );
+        assert!(
+            rendered.contains("AV_Loop--&gt;&gt;Tool: JSAResult"),
+            "messages sent by the reserved participant should use the rewritten ID: {rendered}"
+        );
+        assert!(
+            !rendered.contains("Tool-&gt;&gt;Loop:"),
+            "the rendered Mermaid source should not keep ambiguous reserved IDs in message endpoints: {rendered}"
+        );
+    }
+
+    #[test]
     fn test_markdown_document_highlights_regular_fenced_code() {
         let wrapped = WebRenderer::markdown_document_html(
             "```rust\nfn main() {\n    println!(\"ready\");\n}\n```\n",
@@ -2686,11 +2856,16 @@ sequenceDiagram
             "Markdown body should keep the rendered preview output"
         );
         assert!(
-            body.contains(r#"#markdown-source { display: none; margin: 0; padding: 0; white-space: pre-wrap; word-wrap: break-word;"#),
-            "Markdown source preview should preserve prewrapped raw source output"
+            body.contains(r#"<details class="markdown-source-switch">"#)
+                && body.contains(r#".markdown-source-switch[open] ~ #markdown-preview { display: none; }"#)
+                && body.contains("#markdown-source {\n  margin: 0;\n  padding: 0;\n  white-space: pre-wrap;")
+                && body.contains("word-wrap: break-word;"),
+            "Markdown source preview should use the details switch and preserve prewrapped raw source output"
         );
         assert!(
-            body.contains(&format!(r#"<pre id="markdown-source">{escaped_source}</pre>"#)),
+            body.contains(&format!(
+                r#"<pre id="markdown-source">{escaped_source}</pre>"#
+            )),
             "Markdown source preview should contain escaped raw Markdown, not rendered HTML"
         );
         assert!(
