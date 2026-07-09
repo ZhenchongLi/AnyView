@@ -2,11 +2,16 @@
 
 ## Verdict
 
-approve
+approve. The diff fixes the actual contract instead of waving at it: build the
+Mermaid nodes after the Markdown preview exists, feed Mermaid decoded text, and
+then explicitly run Mermaid. I do not see a correctness blocker in the
+`origin/main..HEAD` diff.
 
 ## Real issues
 
-None.
+None. I checked the obvious failure paths: Mermaid startup ordering, escaped
+sequence arrows, ordinary fenced-code highlighting, dark-mode colors, and
+relative Markdown asset resolution.
 
 ## Questions
 
@@ -14,12 +19,13 @@ None.
 
 ## Nits
 
-None.
+The extra Markdown helpers are a little test-shaped, but they keep the GTK
+WebView out of the unit tests. That is acceptable for this patch.
 
 ## Functional evidence
 
 - [x] The Linux app renders the section `4. 时序图` Mermaid sequence diagram in `/home/zc/code/office-ai-v3/docmod-integration/wps-jsa-exec-flow.md` as an SVG.
-  Artifact: `/home/zc/code/office-ai-v3/docmod-integration/wps-jsa-exec-flow.md:66` contains `## 4. 时序图`, lines 68-94 contain the `mermaid` fenced `sequenceDiagram`, `linux/src/web_renderer.rs:2313-2328` converts Mermaid fences to `.mermaid` nodes and calls `mermaid.run`, and `cargo test` passes `test_markdown_wps_sequence_diagram_is_mermaid_run_input`.
+  Artifact: `/home/zc/code/office-ai-v3/docmod-integration/wps-jsa-exec-flow.md:66` is `## 4. 时序图`, lines 68-94 are the `mermaid` fenced `sequenceDiagram`, `linux/src/web_renderer.rs:2313-2328` converts Mermaid fences to `.mermaid` nodes and calls `mermaid.run`, and `cargo test` passes `test_markdown_wps_sequence_diagram_is_mermaid_run_input`.
 
 - [x] The Linux Markdown document script initializes Mermaid with `startOnLoad: false`.
   Artifact: `linux/src/web_renderer.rs:2327` contains `mermaid.initialize({ startOnLoad: false, theme: isDark ? 'dark' : 'default' });`; `cargo test` passes `test_markdown_document_initializes_mermaid_without_start_on_load`.
@@ -60,4 +66,4 @@ None.
 - [x] `cd linux && cargo check` passes.
   Artifact: `cargo check` in `linux/` completed successfully with `Finished dev profile ... target(s) in 0.13s`.
 
-Additional verification: `cargo test` in `linux/` passed 9 tests.
+Additional verification: `cargo test` in `linux/` passed 9 tests, and `git diff --check origin/main..HEAD` produced no output.
