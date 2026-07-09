@@ -2602,6 +2602,24 @@ sequenceDiagram
         );
     }
 
+    #[test]
+    fn test_markdown_document_preserves_dark_mode_styles() {
+        let wrapped = WebRenderer::markdown_document_html("# Title\n\nUse `cargo check`.\n");
+
+        assert!(
+            wrapped.contains(r#"<div id="markdown-preview"><h1>Title</h1>"#),
+            "the full Markdown document should include the rendered preview"
+        );
+        assert!(
+            wrapped.contains("@media (prefers-color-scheme: dark)"),
+            "Markdown documents should include a dark-mode stylesheet"
+        );
+        assert!(
+            wrapped.contains("#markdown-preview { background: #1a1a1a; color: #d4d4d4; }"),
+            "Markdown preview should preserve its dark-mode foreground and background colors"
+        );
+    }
+
     #[cfg_attr(test, test)]
     #[allow(dead_code)]
     fn test_markdown_preview_preserves_common_markdown_output() {
