@@ -2544,7 +2544,7 @@ sequenceDiagram
         );
 
         let rendered = WebRenderer::markdown_preview_html(
-            "# Project Plan\n\n| Stage | Owner |\n| --- | --- |\n| Draft | Ada |\n",
+            "# Project Plan\n\n| Stage | Owner |\n| --- | --- |\n| Draft | Ada |\n\n- Gather notes\n- Ship preview\n",
         );
 
         assert!(
@@ -2558,6 +2558,10 @@ sequenceDiagram
         assert!(
             rendered.contains("<tr><td>Draft</td><td>Ada</td></tr>"),
             "Markdown preview should preserve table row output"
+        );
+        assert!(
+            rendered.contains("<ul><li>Gather note</li><li>Ship preview</li></ul>"),
+            "Markdown preview should preserve unordered list output"
         );
     }
 }
