@@ -266,6 +266,18 @@ impl WebRenderer {
             .unwrap_or_else(|_| format!("file://{}", path.to_string_lossy()))
     }
 
+    fn markdown_base_uri(path: &Path) -> String {
+        let base_path = path
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."));
+        let mut uri = Self::file_uri(base_path);
+        if !uri.ends_with('/') {
+            uri.push('/');
+        }
+        uri
+    }
+
     fn read_text_lossy(path: &Path) -> Result<String, String> {
         let bytes = std::fs::read(path).map_err(|e| format!("Failed to read file: {e}"))?;
         Ok(String::from_utf8_lossy(&bytes).into_owned())
@@ -2041,7 +2053,7 @@ thead th {{ font-weight: 600; position: sticky; top: 0; z-index: 1; }}
         };
 
         let wrapped = Self::markdown_document_html(&raw);
-        let base_uri = Self::file_uri(path);
+        let base_uri = Self::markdown_base_uri(path);
         self.webview.load_html(&wrapped, Some(&base_uri));
     }
 
