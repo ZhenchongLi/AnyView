@@ -2560,7 +2560,7 @@ sequenceDiagram
             "Markdown preview should preserve table row output"
         );
         assert!(
-            rendered.contains("<ul><li>Gather note</li><li>Ship preview</li></ul>"),
+            rendered.contains("<ul>\n<li>Gather notes</li>\n<li>Ship preview</li>\n</ul>"),
             "Markdown preview should preserve unordered list output"
         );
     }
