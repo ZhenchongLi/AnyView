@@ -2068,6 +2068,20 @@ thead th {{ font-weight: 600; position: sticky; top: 0; z-index: 1; }}
         rendered.contains(&format!("<code>{escaped}</code>"))
     }
 
+    fn markdown_preview_contains_fenced_code(rendered: &str, language: &str, code: &str) -> bool {
+        let escaped_language = html_escape::encode_double_quoted_attribute(language);
+        let start = format!(r#"<pre><code class="language-{escaped_language}">"#);
+        let Some((_, rest)) = rendered.split_once(&start) else {
+            return false;
+        };
+        let Some((body, _)) = rest.split_once("</code></pre>") else {
+            return false;
+        };
+
+        let escaped_code = html_escape::encode_text(code).to_string();
+        body == escaped_code || body == format!("{escaped_code}\n")
+    }
+
     fn markdown_body_html(raw: &str) -> String {
         let rendered = Self::markdown_preview_html(raw);
         let source = html_escape::encode_text(&raw).to_string();
