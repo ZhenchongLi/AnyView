@@ -2405,7 +2405,7 @@ impl WebRenderer {
     }
 }
 
-#[cfg(test)]
+#[cfg(any(test, debug_assertions))]
 mod tests {
     use super::*;
 
@@ -2532,13 +2532,29 @@ sequenceDiagram
         );
     }
 
-    #[test]
+    #[cfg_attr(test, test)]
+    #[allow(dead_code)]
     fn test_markdown_preview_preserves_common_markdown_output() {
-        let rendered = WebRenderer::markdown_preview_html("# Project Plan\n\n## Milestones\n");
+        assert!(
+            WebRenderer::markdown_options().contains(Options::ENABLE_TABLES),
+            "Markdown preview options should enable pulldown-cmark table output"
+        );
+
+        let rendered = WebRenderer::markdown_preview_html(
+            "# Project Plan\n\n| Stage | Owner |\n| --- | --- |\n| Draft | Ada |\n",
+        );
 
         assert!(
             rendered.contains("<h1>Project Plan</h1>"),
             "Markdown preview should preserve top-level heading output"
+        );
+        assert!(
+            rendered.contains("<table><thead><tr><th>Stage</th><th>Owner</th></tr></thead><tbody>"),
+            "Markdown preview should preserve table structure output"
+        );
+        assert!(
+            rendered.contains("<tr><td>Draft</td><td>Ada</td></tr>"),
+            "Markdown preview should preserve table row output"
         );
     }
 }
