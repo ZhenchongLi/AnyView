@@ -2100,7 +2100,9 @@ thead th {{ font-weight: 600; position: sticky; top: 0; z-index: 1; }}
   font: 12px system-ui, sans-serif;
   cursor: pointer;
 }}
-#markdown-source {{ display: none; }}
+#markdown-source {{ display: none; margin: 0; padding: 0; white-space: pre-wrap; word-wrap: break-word;
+  font-family: "JetBrains Mono", "Fira Code", Menlo, monospace; font-size: 13px; line-height: 1.5;
+}}
 @media (prefers-color-scheme: dark) {{
   .toggle-btn {{ background: rgba(40,40,40,.92); color: #ddd; border-color: rgba(255,255,255,.16); }}
 }}
