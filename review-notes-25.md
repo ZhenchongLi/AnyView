@@ -2,7 +2,7 @@
 
 ## Verdict
 
-Pass. I found no blocking issues in the branch diff against `origin/main`.
+approve
 
 ## Real issues
 
