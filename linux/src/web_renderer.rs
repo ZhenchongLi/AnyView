@@ -2544,7 +2544,7 @@ sequenceDiagram
         );
 
         let rendered = WebRenderer::markdown_preview_html(
-            "# Project Plan\n\n| Stage | Owner |\n| --- | --- |\n| Draft | Ada |\n\n- Gather notes\n- Ship preview\n",
+            "# Project Plan\n\nUse `cargo check` before release.\n\n| Stage | Owner |\n| --- | --- |\n| Draft | Ada |\n\n- Gather notes\n- Ship preview\n",
         );
 
         assert!(
@@ -2562,6 +2562,10 @@ sequenceDiagram
         assert!(
             rendered.contains("<ul>\n<li>Gather notes</li>\n<li>Ship preview</li>\n</ul>"),
             "Markdown preview should preserve unordered list output"
+        );
+        assert!(
+            WebRenderer::markdown_preview_contains_inline_code(&rendered, "cargo check"),
+            "Markdown preview should preserve inline code output"
         );
     }
 }
