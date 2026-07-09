@@ -2045,7 +2045,7 @@ thead th {{ font-weight: 600; position: sticky; top: 0; z-index: 1; }}
         self.webview.load_html(&wrapped, Some(&base_uri));
     }
 
-    fn markdown_preview_html(raw: &str) -> String {
+    fn markdown_options() -> Options {
         let mut opts = Options::empty();
         opts.insert(Options::ENABLE_TABLES);
         opts.insert(Options::ENABLE_FOOTNOTES);
@@ -2053,8 +2053,11 @@ thead th {{ font-weight: 600; position: sticky; top: 0; z-index: 1; }}
         opts.insert(Options::ENABLE_TASKLISTS);
         opts.insert(Options::ENABLE_SMART_PUNCTUATION);
         opts.insert(Options::ENABLE_HEADING_ATTRIBUTES);
+        opts
+    }
 
-        let parser = Parser::new_ext(&raw, opts);
+    fn markdown_preview_html(raw: &str) -> String {
+        let parser = Parser::new_ext(&raw, Self::markdown_options());
         let mut rendered = String::new();
         cmark_html::push_html(&mut rendered, parser);
         rendered
