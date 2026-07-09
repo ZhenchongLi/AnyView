@@ -2556,6 +2556,38 @@ sequenceDiagram
         );
     }
 
+    #[test]
+    fn test_markdown_document_highlights_regular_fenced_code() {
+        let wrapped = WebRenderer::markdown_document_html(
+            "```rust\nfn main() {\n    println!(\"ready\");\n}\n```\n",
+        );
+
+        assert!(
+            WebRenderer::markdown_preview_contains_fenced_code(
+                &wrapped,
+                "rust",
+                "fn main() {\n    println!(\"ready\");\n}"
+            ),
+            "ordinary fenced code should remain a language-tagged highlight.js target"
+        );
+
+        let code_block = wrapped
+            .find(r#"<pre><code class="language-rust">"#)
+            .expect("ordinary fenced code should appear in the Markdown preview");
+        let highlight_startup = wrapped
+            .find("hljs.highlightAll()")
+            .expect("Markdown documents should start highlight.js");
+
+        assert!(
+            code_block < highlight_startup,
+            "Markdown fenced code should be present before highlight.js starts"
+        );
+        assert!(
+            wrapped.contains(".hljs-keyword") && wrapped.contains(".hljs-string"),
+            "Markdown documents should include highlight.js token styles for visible highlighting"
+        );
+    }
+
     #[cfg_attr(test, test)]
     #[allow(dead_code)]
     fn test_markdown_preview_preserves_common_markdown_output() {
