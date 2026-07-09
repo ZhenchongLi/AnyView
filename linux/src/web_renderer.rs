@@ -2455,4 +2455,28 @@ sequenceDiagram
             "Markdown documents should initialize Mermaid with startOnLoad disabled"
         );
     }
+
+    #[test]
+    fn test_markdown_document_runs_mermaid_after_preview_and_conversion() {
+        let wrapped = WebRenderer::markdown_document_html("```mermaid\ngraph TD\n  A-->B\n```\n");
+
+        let preview = wrapped
+            .find(r#"<div id="markdown-preview">"#)
+            .expect("Markdown preview should be inserted into the document");
+        let conversion = wrapped
+            .find("document.querySelectorAll('pre > code.language-mermaid')")
+            .expect("Mermaid code block conversion should be present");
+        let run = wrapped
+            .find("mermaid.run({ querySelector: '.mermaid' })")
+            .expect("Mermaid should be run against converted .mermaid blocks");
+
+        assert!(
+            preview < conversion,
+            "Markdown preview should be inserted before Mermaid conversion runs"
+        );
+        assert!(
+            conversion < run,
+            "Mermaid code blocks should be converted before mermaid.run"
+        );
+    }
 }
