@@ -2391,3 +2391,57 @@ impl WebRenderer {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_markdown_wps_sequence_diagram_is_mermaid_run_input() {
+        let markdown = r#"## 4. 时序图
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant A as AnyView
+    U->>A: Open Markdown
+    A-->>U: Render SVG
+```
+"#;
+
+        let mut opts = Options::empty();
+        opts.insert(Options::ENABLE_TABLES);
+        opts.insert(Options::ENABLE_FOOTNOTES);
+        opts.insert(Options::ENABLE_STRIKETHROUGH);
+        opts.insert(Options::ENABLE_TASKLISTS);
+        opts.insert(Options::ENABLE_SMART_PUNCTUATION);
+        opts.insert(Options::ENABLE_HEADING_ATTRIBUTES);
+
+        let parser = Parser::new_ext(markdown, opts);
+        let mut rendered = String::new();
+        cmark_html::push_html(&mut rendered, parser);
+
+        let body = format!(r#"<div id="markdown-preview">{rendered}</div>"#);
+        let wrapped = WebRenderer::wrap_document(&body);
+
+        let conversion = wrapped
+            .find("document.querySelectorAll('pre > code.language-mermaid')")
+            .expect("Mermaid fence conversion should be present");
+        let run = wrapped
+            .find("mermaid.run({ querySelector: '.mermaid' })")
+            .expect("Mermaid should be run against converted .mermaid blocks");
+
+        assert!(
+            conversion < run,
+            "Mermaid code blocks must be converted before mermaid.run"
+        );
+        assert!(
+            wrapped.contains("<h2>4. 时序图</h2>"),
+            "the reported section heading should remain in the Markdown preview"
+        );
+        assert!(
+            wrapped.contains("sequenceDiagram"),
+            "the reported sequence diagram should remain in the document for Mermaid"
+        );
+    }
+}
