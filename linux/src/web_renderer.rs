@@ -20,8 +20,6 @@ const JSZIP_JS: &str = include_str!("../resources/jszip.min.js");
 const DOCX_PREVIEW_JS: &str = include_str!("../resources/docx-preview.js");
 const XLSX_JS: &str = include_str!("../resources/xlsx.full.min.js");
 
-compile_error!("red phase: criterion 14 requires cargo check to fail before restoring Linux compile health");
-
 enum IWorkPreview {
     Pdf(PathBuf, Option<TempDir>),
     Image(PathBuf, Option<TempDir>),
