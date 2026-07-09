@@ -2063,6 +2063,11 @@ thead th {{ font-weight: 600; position: sticky; top: 0; z-index: 1; }}
         rendered
     }
 
+    fn markdown_preview_contains_inline_code(rendered: &str, code: &str) -> bool {
+        let escaped = html_escape::encode_text(code);
+        rendered.contains(&format!("<code>{escaped}</code>"))
+    }
+
     fn markdown_body_html(raw: &str) -> String {
         let rendered = Self::markdown_preview_html(raw);
         let source = html_escape::encode_text(&raw).to_string();
