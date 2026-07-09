@@ -2263,9 +2263,10 @@ li {{ margin: 0.25em 0; }}
   for (var i = 0; i < blocks.length; i++) {{
     var code = blocks[i];
     var pre = code.parentNode;
+    var diagramSource = code.textContent;
     var div = document.createElement('div');
     div.className = 'mermaid';
-    div.textContent = code.textContent;
+    div.textContent = diagramSource;
     pre.parentNode.replaceChild(div, pre);
   }}
   try {{ if (window.hljs) hljs.highlightAll(); }} catch (e) {{}}
