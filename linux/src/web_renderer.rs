@@ -2531,4 +2531,14 @@ sequenceDiagram
             "Mermaid should receive decoded sequence arrows before parsing"
         );
     }
+
+    #[test]
+    fn test_markdown_preview_preserves_common_markdown_output() {
+        let rendered = WebRenderer::markdown_preview_html("# Project Plan\n\n## Milestones\n");
+
+        assert!(
+            rendered.contains("<h3>Project Plan</h3>"),
+            "Markdown preview should preserve top-level heading output"
+        );
+    }
 }
