@@ -2537,7 +2537,7 @@ sequenceDiagram
         let rendered = WebRenderer::markdown_preview_html("# Project Plan\n\n## Milestones\n");
 
         assert!(
-            rendered.contains("<h3>Project Plan</h3>"),
+            rendered.contains("<h1>Project Plan</h1>"),
             "Markdown preview should preserve top-level heading output"
         );
     }
