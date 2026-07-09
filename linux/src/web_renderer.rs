@@ -2451,8 +2451,8 @@ sequenceDiagram
         let wrapped = WebRenderer::wrap_document(r#"<div id="markdown-preview"></div>"#);
 
         assert!(
-            wrapped.contains("mermaid.initialize({ startOnLoad: true"),
-            "Markdown documents should initialize Mermaid with startOnLoad enabled"
+            wrapped.contains("mermaid.initialize({ startOnLoad: false"),
+            "Markdown documents should initialize Mermaid with startOnLoad disabled"
         );
     }
 }
