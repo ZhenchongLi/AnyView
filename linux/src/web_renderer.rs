@@ -2490,4 +2490,44 @@ sequenceDiagram
             "Mermaid code blocks should be converted before mermaid.run"
         );
     }
+
+    #[test]
+    fn test_markdown_mermaid_sequence_arrows_use_decoded_text() {
+        let wrapped = WebRenderer::markdown_document_html(
+            "```mermaid\nsequenceDiagram\n  Client->>Server: Request\n  Server-->>Client: Response\n```\n",
+        );
+
+        assert!(
+            wrapped.contains("Client-&gt;&gt;Server"),
+            "pulldown-cmark should escape sequence arrows in the Mermaid code block"
+        );
+        assert!(
+            wrapped.contains("Server--&gt;&gt;Client"),
+            "pulldown-cmark should escape dashed sequence arrows in the Mermaid code block"
+        );
+
+        let conversion = wrapped
+            .find("document.querySelectorAll('pre > code.language-mermaid')")
+            .expect("Mermaid code block conversion should be present");
+        let decoded_read = wrapped[conversion..]
+            .find("var diagramSource = code.textContent;")
+            .map(|index| conversion + index)
+            .expect("Mermaid conversion should read decoded code.textContent");
+        let handoff = wrapped[conversion..]
+            .find("div.textContent = diagramSource;")
+            .map(|index| conversion + index)
+            .expect("Mermaid conversion should hand decoded diagram source to the Mermaid node");
+        let run = wrapped
+            .find("mermaid.run({ querySelector: '.mermaid' })")
+            .expect("Mermaid should parse converted .mermaid nodes");
+
+        assert!(
+            decoded_read < handoff,
+            "Mermaid source should be read as decoded text before assigning the node text"
+        );
+        assert!(
+            handoff < run,
+            "Mermaid should receive decoded sequence arrows before parsing"
+        );
+    }
 }
