@@ -2595,4 +2595,28 @@ sequenceDiagram
             "Markdown preview should preserve ordinary fenced code output"
         );
     }
+
+    #[test]
+    fn test_markdown_body_preserves_source_preview() {
+        let raw = "# Title\n\nUse `cargo check` & keep <tags> literal.\n";
+        let body = WebRenderer::markdown_body_html(raw);
+        let escaped_source = html_escape::encode_text(raw).to_string();
+
+        assert!(
+            body.contains(r#"<div id="markdown-preview"><h1>Title</h1>"#),
+            "Markdown body should keep the rendered preview output"
+        );
+        assert!(
+            body.contains(r#"#markdown-source { display: none; margin: 0; padding: 0; white-space: pre-wrap; word-wrap: break-word;"#),
+            "Markdown source preview should preserve prewrapped raw source output"
+        );
+        assert!(
+            body.contains(&format!(r#"<pre id="markdown-source">{escaped_source}</pre>"#)),
+            "Markdown source preview should contain escaped raw Markdown, not rendered HTML"
+        );
+        assert!(
+            !body.contains("Use <code>cargo check</code> &amp; keep &lt;tags&gt; literal"),
+            "Markdown source preview should not render inline Markdown inside the raw source view"
+        );
+    }
 }
